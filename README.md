@@ -40,17 +40,19 @@ Change the password on the LK Webserver first. In Home Assistant, open **Setting
 
 ## Home Assistant entities
 
+### Thermostats
+
 Each thermostat device has a climate entity, battery and radio link diagnostics, switches for the weekly program, adaptive start, backlight and key lock, and number entities for Comfort, Economy, Holiday and Setback temperatures. The radio value uses the LK scale.
 
-Each thermostat also exposes read-only room temperature, target temperature and heating demand entities for dashboards and automations. Use the climate entity to change the target.
+Thermostats also expose read-only room temperature, target temperature and heating demand entities for dashboards and automations. Use the climate entity to change the target.
 
-### Temperature display precision
+**Temperature display precision:** The integration reads room temperature from the Webserver's `main.json` `get_room_deg` value in hundredths of a degree and converts it to °C. The LK Webserver overview page rounds that value to the nearest 0.5 °C. For example, API value `2560` appears as `25.6 °C` in Home Assistant and `25.5 °C` on the LK page. This is a display precision difference; both values come from the same reading.
 
-The integration reads room temperature from the Webserver's `main.json` `get_room_deg` value and converts it from hundredths of a degree to °C. The LK Webserver overview page rounds that same value to the nearest 0.5 °C for display. For example, API value `2560` is shown as `25.6 °C` in Home Assistant and `25.5 °C` on the LK overview page. This is a display-precision difference; both values come from the same reading.
+### Webserver hub
 
-The LK Systems Webserver device has connection status, the time of the last successful read, effective system mode, reported pump and boiler relay states, and a clock sync button. Thermostat devices are linked to this hub in the device registry. The panel provides the week editor, extended room settings and system mode controls.
+The LK Systems Webserver device exposes connection status, the time of the last successful read, effective system mode, reported pump and boiler relay states, and a clock sync button. Thermostat devices are linked to this hub in Home Assistant. The Floor Heating panel provides the week editor, room settings and system mode controls.
 
-The hub also exposes **System mode control** (Normal, Holiday or Setback) and **Planned holiday end date** for dashboards and automations. Set the date first, then select Holiday. Home Assistant saves the planned date locally and sends it to LK when Holiday is selected. The date must be 1–99 days ahead of the Webserver's current date. The separate **System mode** sensor reports the effective mode from LK.
+The hub also provides **System mode control** (Normal, Holiday or Setback) and **Planned holiday end date** entities for dashboards and automations. Set the date before selecting Holiday. Home Assistant stores the planned date locally and sends it to LK when Holiday is selected. The date must be 1–99 days ahead of the Webserver's current date. The **System mode** sensor reports the effective mode from LK.
 
 **Estimated holiday end date** is a read-only date sensor calculated from the LK clock and its remaining whole-hour counter while Webserver Holiday mode is selected. It also reflects holidays configured on the LK Webserver. The estimate can be off by a day around midnight. Use **System mode** to trigger an automation when Holiday actually ends.
 
