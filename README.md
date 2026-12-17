@@ -1,12 +1,8 @@
 # LK Systems Webserver
 
-A local Home Assistant custom integration for LK Webserver and LK ICS.2 floor heating. Tested with the white LK Webserver connected to an LK ICS.2 system, running firmware 3.1.850. Home Assistant communicates with the Webserver using its local HTTP interface.
+A local Home Assistant custom integration for LK Webserver and LK ICS.2 floor heating. This tree is the `v0.5.0-beta.1` pre-release candidate. It was developed and tested with the white LK Webserver, firmware 3.1.850. The test installation does not have an external floor sensor, so floor readings still need confirmation from a system with one connected. Home Assistant communicates with the Webserver using its local HTTP interface.
 
 This project started after we found a Home Assistant setup for LK ICS.2 over Modbus RTU and couldn't find an integration that used the LK Webserver's local interface. We wanted to use the Webserver already connected to the heating system, so we mapped its local HTTP requests. The existing Modbus work was the starting point for that search. [Modbus setup by astrandb](https://github.com/astrandb/lk-systems-floor) · [Home Assistant Community discussion](https://community.home-assistant.io/t/lk-systems-floor-heating-ongoing-help-wouldn-t-hurt/292646)
-
-This independent integration and its author are not affiliated with, endorsed by, or supported by LK Systems. Use it at your own risk.
-
-For hardware setup and troubleshooting, see the manufacturer's documentation. [LK Systems ICS.2 support](https://www.lksystems.se/sv/produktsystem/golvvarme/support-for-golvvarmesystem/support-for-lk-ics.2/) · [LK Webserver installation manual (English)](https://www.lksystems.se/download/75166/en.33.c.190_lk-webserver.pdf?1750570618281=)
 
 ## Install with Home Assistant Marketplace
 
@@ -40,9 +36,9 @@ Change the password on the LK Webserver first. In Home Assistant, open **Setting
 
 ## Home Assistant entities
 
-Each thermostat device has a climate entity, battery and radio link diagnostics, switches for the weekly program, adaptive start, backlight and key lock, and number entities for Comfort, Economy, Holiday and Setback temperatures. The radio value uses the LK scale.
+Each thermostat device has a climate entity, battery and radio link diagnostics, a sensor mode diagnostic and selector, switches for the weekly program, adaptive start, backlight and key lock, and number entities for Comfort, Economy, Holiday, Setback and floor temperature limits. The radio value uses the LK scale.
 
-Each thermostat also exposes read-only room temperature, target temperature and heating demand entities for dashboards and automations. Use the climate entity to change the target.
+Each thermostat also exposes read-only room temperature, floor temperature, floor sensor status, target temperature and heating demand entities for dashboards and automations. The floor temperature entity is unavailable when the Webserver reports `get_floor_deg` as `0`; the floor sensor status reports whether it is in use. Use the climate entity to change the target.
 
 The LK Systems Webserver device has connection status, the time of the last successful read, effective system mode, reported pump and boiler relay states, and a clock sync button. Thermostat devices are linked to this hub in the device registry. The panel provides the week editor, extended room settings and system mode controls.
 
@@ -53,16 +49,16 @@ The hub also exposes **System mode control** (Normal, Holiday or Setback) and **
 ## What it controls
 
 - Discover active thermostats and create climate entities identified by Webserver MAC and thermostat number. Room names in the panel are read from LK.
-- Show current temperature, target temperature and heating demand. Poll the Webserver every minute. The panel shows the latest successful read and flags persistent connection failures.
-- Read battery and radio link quality at startup and hourly. Opening room settings also refreshes that room's detailed data.
-- Set room targets, weekly schedules, Comfort and Economy temperatures, adaptive start, backlight, key lock, room target limits, holiday and setback temperatures, fireplace duration and output, and bypass mode.
+- Show current room temperature, floor temperature and floor sensor status, target temperature and heating demand. Poll the Webserver every minute. The panel shows the latest successful read and flags persistent connection failures.
+- Read floor temperature and sensor mode every minute. Read battery and radio link quality at startup and hourly. Opening room settings also refreshes that room's detailed data.
+- Set room targets, weekly schedules, Comfort and Economy temperatures, adaptive start, backlight, key lock, room target limits, floor sensor mode and limits, holiday and setback temperatures, fireplace duration and output, and bypass mode.
 - Show the system mode and reported pump and boiler relays. Set Holiday or Setback mode and synchronize the LK clock from Home Assistant's configured timezone.
 
 The room card uses the LK native weekly program. A manual target during an active program requests the same temporary override as the Webserver interface. An empty schedule slot is represented on the device by two equal time values.
 
 Writes use the local `update.cgi` endpoint and verify the result by reading it back. Where LK requires multiple writes, the integration serializes them. If a multi-step write fails, refresh the settings and retry the intended change. The device protocol does not provide an atomic transaction.
 
-Floor sensor control and LK WSS are outside this preview. The connection indicator measures the Home Assistant to Webserver connection.
+Floor sensor mode, floor temperature and floor temperature limits are exposed. Floor temperature values use the same hundredths-of-a-degree scale as the other LK temperature fields. A zero floor reading is treated as not in use. The LK ICS.2 external-sensor documentation lists its measurement range as 0–40 °C. LK WSS is outside this preview. The connection indicator measures the Home Assistant to Webserver connection.
 
 ## Verify after installation
 
@@ -73,5 +69,9 @@ Floor sensor control and LK WSS are outside this preview. The connection indicat
 5. Check the connection indicator and both panel languages.
 
 The local HTTP login should be used on a trusted network. Keep the Webserver credentials in the Home Assistant setup form and out of repository files.
+
+## Disclaimer
+
+This is an independent community project. It is not affiliated with, endorsed by, or supported by LK Systems. It is provided as-is; use it at your own risk.
 
 

@@ -49,6 +49,10 @@
           "holiday": "Semester",
           "setback": "Temperatursänkning"
         }
+      },
+      "sensor_mode": {
+        "name": "Sensorkälläge",
+        "state": {"room": "Rumsgivare", "floor": "Golvgivare", "room_floor_min": "Rumsgivare + lägsta golvtemperatur", "room_floor_max": "Rumsgivare + högsta golvtemperatur"}
       }
     },
     "date": {
@@ -57,6 +61,15 @@
       }
     },
     "sensor": {
+      "floor_temperature": {"name": "Golvtemperatur"},
+      "floor_sensor_status": {
+        "name": "Golvgivarens status",
+        "state": {"not_in_use": "Används inte", "active": "Används"}
+      },
+      "sensor_mode_current": {
+        "name": "Aktuellt sensorkälläge",
+        "state": {"room": "Rumsgivare", "floor": "Golvgivare", "room_floor_min": "Rumsgivare + lägsta golvtemperatur", "room_floor_max": "Rumsgivare + högsta golvtemperatur"}
+      },
       "room_temperature": {
         "name": "Rumstemperatur"
       },
@@ -134,7 +147,9 @@
       },
       "setback_deg": {
         "name": "Sänkningstemperatur"
-      }
+      },
+      "sensor_mode_min_deg": {"name": "Lägsta golvtemperatur"},
+      "sensor_mode_max_deg": {"name": "Högsta golvtemperatur"}
     }
   }
 }

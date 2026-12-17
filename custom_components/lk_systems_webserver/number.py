@@ -4,7 +4,10 @@ from homeassistant.const import EntityCategory, UnitOfTemperature
 
 from .entity import LKRoomEntity, discover_rooms
 
-SETTINGS = ("comfort_deg", "economy_deg", "holiday_deg", "setback_deg")
+SETTINGS = (
+    "comfort_deg", "economy_deg", "holiday_deg", "setback_deg",
+    "sensor_mode_min_deg", "sensor_mode_max_deg",
+)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -25,6 +28,8 @@ class LKRoomTemperature(LKRoomEntity, NumberEntity):
     def __init__(self, coordinator, mac, tid, key):
         super().__init__(coordinator, mac, tid, key)
         self._attr_translation_key = key
+        if key in {"sensor_mode_min_deg", "sensor_mode_max_deg"}:
+            self._attr_native_min_value = 0
 
     @property
     def native_value(self):
