@@ -9,6 +9,21 @@ from .entity import LKHubEntity, LKRoomEntity, discover_rooms
 
 ROOM_SENSORS = (
     SensorEntityDescription(
+        key="floor_sensor_status", translation_key="floor_sensor_status",
+        device_class=SensorDeviceClass.ENUM, options=["not_in_use", "active"],
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
+        key="sensor_mode", translation_key="sensor_mode_current", device_class=SensorDeviceClass.ENUM,
+        options=["room", "floor", "room_floor_min", "room_floor_max"],
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorEntityDescription(
+        key="get_floor_deg", translation_key="floor_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    ),
+    SensorEntityDescription(
         key="battery", translation_key="battery", device_class=SensorDeviceClass.BATTERY,
         native_unit_of_measurement=PERCENTAGE, state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -49,12 +64,37 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class LKRoomSensor(LKRoomEntity, SensorEntity):
     def __init__(self, coordinator, mac, tid, description):
-        super().__init__(coordinator, mac, tid, description.key)
+        unique_key = "sensor_mode_status" if description.key == "sensor_mode" else description.key
+        super().__init__(coordinator, mac, tid, unique_key)
         self.entity_description = description
+
+    @property
+    def available(self):
+        if not super().available:
+            return False
+        if self.entity_description.key == "get_floor_deg":
+            try:
+                return int(self.coordinator.details.get(self.tid, {}).get("get_floor_deg")) != 0
+            except (TypeError, ValueError):
+                return False
+        return True
 
     @property
     def native_value(self):
         value = self.coordinator.details.get(self.tid, {}).get(self.entity_description.key)
+        if self.entity_description.key == "sensor_mode":
+            return {"0": "room", "1": "floor", "2": "room_floor_min", "3": "room_floor_max"}.get(str(value))
+        if self.entity_description.key == "floor_sensor_status":
+            try:
+                return "not_in_use" if int(self.coordinator.details.get(self.tid, {}).get("get_floor_deg")) == 0 else "active"
+            except (TypeError, ValueError):
+                return None
+        if self.entity_description.key == "get_floor_deg":
+            try:
+                raw = int(value)
+                return raw / 100 if raw else None
+            except (TypeError, ValueError):
+                return None
         try:
             return int(value)
         except (TypeError, ValueError):

@@ -53,7 +53,7 @@ async def async_setup_entry(hass, entry):
         await panel_custom.async_register_panel(
             hass, frontend_url_path=PANEL, webcomponent_name=PANEL,
             sidebar_title=SIDEBAR_TITLES.get("nb" if language == "no" else language, SIDEBAR_TITLES["en"]),
-            sidebar_icon="mdi:heating-coil", module_url=f"{ASSETS}/panel.js?v=0.4.0",
+            sidebar_icon="mdi:heating-coil", module_url=f"{ASSETS}/panel.js?v=0.5.0",
             require_admin=True,
         )
     entries[entry.entry_id] = coordinator

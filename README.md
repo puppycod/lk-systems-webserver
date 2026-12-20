@@ -1,6 +1,6 @@
 # LK Systems Webserver
 
-A local Home Assistant custom integration for LK Webserver and LK ICS.2 floor heating. Tested with the white LK Webserver connected to an LK ICS.2 system, running firmware 3.1.850. Home Assistant communicates with the Webserver using its local HTTP interface.
+A local Home Assistant custom integration for LK Webserver and LK ICS.2 floor heating. Tested with the white LK Webserver running firmware 3.1.850, including ICS.2 thermostats with connected external floor sensors. Home Assistant communicates with the Webserver using its local HTTP interface.
 
 This project started after we found a Home Assistant setup for LK ICS.2 over Modbus RTU and couldn't find an integration that used the LK Webserver's local interface. We wanted to use the Webserver already connected to the heating system, so we mapped its local HTTP requests. The existing Modbus work was the starting point for that search. [Modbus setup by astrandb](https://github.com/astrandb/lk-systems-floor) · [Home Assistant Community discussion](https://community.home-assistant.io/t/lk-systems-floor-heating-ongoing-help-wouldn-t-hurt/292646)
 
@@ -42,9 +42,9 @@ Change the password on the LK Webserver first. In Home Assistant, open **Setting
 
 ### Thermostats
 
-Each thermostat device has a climate entity, battery and radio link diagnostics, switches for the weekly program, adaptive start, backlight and key lock, and number entities for Comfort, Economy, Holiday and Setback temperatures. The radio value uses the LK scale.
+Each thermostat device has a climate entity, battery and radio link diagnostics, a floor sensor status entity, a read-only sensor mode entity and a selector for changing that mode. Switches control the weekly program, adaptive start, backlight and key lock. Number entities set Comfort, Economy, Holiday, Setback and floor minimum/maximum temperatures. The radio value uses the LK scale.
 
-Thermostats also expose read-only room temperature, target temperature and heating demand entities for dashboards and automations. Use the climate entity to change the target.
+Thermostats also expose read-only room and floor temperature, target temperature, and heating demand entities for dashboards and automations. If LK reports `get_floor_deg` as `0`, HA marks floor temperature unavailable and floor sensor status as not in use. Use the climate entity to change the target.
 
 **Temperature display precision:** The integration reads room temperature from the Webserver's `main.json` `get_room_deg` value in hundredths of a degree and converts it to °C. The LK Webserver overview page rounds that value to the nearest 0.5 °C. For example, API value `2560` appears as `25.6 °C` in Home Assistant and `25.5 °C` on the LK page. This is a display precision difference; both values come from the same reading.
 
@@ -59,24 +59,25 @@ The hub also provides **System mode control** (Normal, Holiday or Setback) and *
 ## What it controls
 
 - Discover active thermostats and create climate entities identified by Webserver MAC and thermostat number. Room names in the panel are read from LK.
-- Show current temperature, target temperature and heating demand. Poll the Webserver every minute. The panel shows the latest successful read and flags persistent connection failures.
-- Read battery and radio link quality at startup and hourly. Opening room settings also refreshes that room's detailed data.
-- Set room targets, weekly schedules, Comfort and Economy temperatures, adaptive start, backlight, key lock, room target limits, holiday and setback temperatures, fireplace duration and output, and bypass mode.
+- Show current room and floor temperatures, floor sensor status, target temperature and heating demand. Poll the Webserver every minute. The panel shows the latest successful read and flags persistent connection failures.
+- Read floor temperature and sensor mode every minute. Read battery and radio link quality at startup and hourly. Opening room settings also refreshes that room's detailed data.
+- Set room targets, weekly schedules, Comfort and Economy temperatures, adaptive start, backlight, key lock, room target limits, floor sensor mode and limits, holiday and setback temperatures, fireplace duration and output, and bypass mode.
 - Show the system mode and reported pump and boiler relays. Set Holiday or Setback mode and synchronize the LK clock from Home Assistant's configured timezone.
 
 The room card uses the LK native weekly program. A manual target during an active program requests the same temporary override as the Webserver interface. An empty schedule slot is represented on the device by two equal time values.
 
 Writes use the local `update.cgi` endpoint and verify the result by reading it back. Where LK requires multiple writes, the integration serializes them. If a multi-step write fails, refresh the settings and retry the intended change. The device protocol does not provide an atomic transaction.
 
-Floor sensor control and LK WSS are outside this preview. The connection indicator measures the Home Assistant to Webserver connection.
+Floor temperature values use the same hundredths-of-a-degree scale as the other LK temperature fields. A zero floor reading is treated as not in use. LK WSS is not supported. The connection indicator measures the Home Assistant to Webserver connection.
 
 ## Verify after installation
 
 1. Check that the expected room names appear and that the reported values match the LK Webserver.
 2. Change one room target by 0.5 °C in Home Assistant. Verify it on the LK Webserver and restore the original target.
 3. Change one economy interval and restore it after checking both interfaces.
-4. Make a reversible change on the LK Webserver and check that the Home Assistant reading updates.
-5. Check the connection indicator and both panel languages.
+4. On a system with an external floor sensor, check the floor temperature, sensor mode and floor limits against the LK Webserver.
+5. Make a reversible change on the LK Webserver and check that the Home Assistant reading updates.
+6. Check the connection indicator and the panel language.
 
 The local HTTP login should be used on a trusted network. Keep the Webserver credentials in the Home Assistant setup form and out of repository files.
 

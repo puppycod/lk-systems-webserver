@@ -49,6 +49,10 @@
           "holiday": "Loma",
           "setback": "Pudotus"
         }
+      },
+      "sensor_mode": {
+        "name": "Anturitila",
+        "state": {"room": "Huoneanturi", "floor": "Lattia-anturi", "room_floor_min": "Huoneanturi + lattian alaraja", "room_floor_max": "Huoneanturi + lattian yläraja"}
       }
     },
     "date": {
@@ -57,6 +61,15 @@
       }
     },
     "sensor": {
+      "floor_temperature": {"name": "Lattian lämpötila"},
+      "floor_sensor_status": {
+        "name": "Lattia-anturin tila",
+        "state": {"not_in_use": "Ei käytössä", "active": "Käytössä"}
+      },
+      "sensor_mode_current": {
+        "name": "Nykyinen anturitila",
+        "state": {"room": "Huoneanturi", "floor": "Lattia-anturi", "room_floor_min": "Huoneanturi + lattian alaraja", "room_floor_max": "Huoneanturi + lattian yläraja"}
+      },
       "room_temperature": {
         "name": "Huonelämpötila"
       },
@@ -134,7 +147,9 @@
       },
       "setback_deg": {
         "name": "Pudotuslämpötila"
-      }
+      },
+      "sensor_mode_min_deg": {"name": "Lattian alaraja"},
+      "sensor_mode_max_deg": {"name": "Lattian yläraja"}
     }
   }
 }
