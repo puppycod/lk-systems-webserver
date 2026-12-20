@@ -1,8 +1,13 @@
 {
   "domain": "lk_systems_webserver",
   "name": "LK Systems Webserver",
-  "codeowners": ["@puppycod"],
-  "version": "0.4.0",
+  "codeowners": [
+    "@puppycod"
+  ],
+  "version": "0.5.0",
+  "categories": [
+    "climate.thermostats_heating"
+  ],
   "config_flow": true,
   "dependencies": [
     "http",

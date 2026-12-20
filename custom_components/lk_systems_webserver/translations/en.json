@@ -49,6 +49,10 @@
           "holiday": "Holiday",
           "setback": "Setback"
         }
+      },
+      "sensor_mode": {
+        "name": "Temperature sensor mode",
+        "state": {"room": "Room sensor", "floor": "Floor sensor", "room_floor_min": "Room sensor + floor minimum", "room_floor_max": "Room sensor + floor maximum"}
       }
     },
     "date": {
@@ -57,6 +61,15 @@
       }
     },
     "sensor": {
+      "floor_temperature": {"name": "Floor temperature"},
+      "floor_sensor_status": {
+        "name": "Floor sensor status",
+        "state": {"not_in_use": "Not in use", "active": "In use"}
+      },
+      "sensor_mode_current": {
+        "name": "Current temperature sensor mode",
+        "state": {"room": "Room sensor", "floor": "Floor sensor", "room_floor_min": "Room sensor + floor minimum", "room_floor_max": "Room sensor + floor maximum"}
+      },
       "room_temperature": {
         "name": "Room temperature"
       },
@@ -134,7 +147,9 @@
       },
       "setback_deg": {
         "name": "Setback temperature"
-      }
+      },
+      "sensor_mode_min_deg": {"name": "Floor temperature minimum"},
+      "sensor_mode_max_deg": {"name": "Floor temperature maximum"}
     }
   }
 }

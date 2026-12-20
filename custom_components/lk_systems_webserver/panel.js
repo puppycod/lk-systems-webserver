@@ -25,6 +25,10 @@ const labels = {
     keylock_enable: ["Key lock", "Locks the physical thermostat buttons."],
     restrict_deg_min: ["Minimum room target", "Lower limit for the room temperature setting."],
     restrict_deg_max: ["Maximum room target", "Upper limit for the room temperature setting."],
+    sensor_mode: ["Temperature sensor mode", "Select which sensor and floor temperature limit the thermostat uses."],
+    sensor_mode_min_deg: ["Floor temperature minimum", "Minimum floor temperature used in room sensor + floor minimum mode."],
+    sensor_mode_max_deg: ["Floor temperature maximum", "Maximum floor temperature used in room sensor + floor maximum mode."],
+    sensorModes: ["Room sensor", "Floor sensor", "Room sensor + floor minimum", "Room sensor + floor maximum"],
     fireplace_hours: ["Fireplace duration (h)", "Keeps the floor warm for a set time. Enter 0 to turn it off."],
     fireplace_level: ["Fireplace heating level (%)", "Heating level used while Fireplace is active."],
     bypass_mode: ["Bypass", "Can open this circuit to maintain water flow when other circuits are closed."],
@@ -54,6 +58,10 @@ const labels = {
     keylock_enable: ["Näppäinlukko", "Lukitsee seinätermostaatin painikkeet."],
     restrict_deg_min: ["Tavoitelämpötilan alaraja", "Huoneen tavoitelämpötilan pienin sallittu asetus."],
     restrict_deg_max: ["Tavoitelämpötilan yläraja", "Huoneen tavoitelämpötilan suurin sallittu asetus."],
+    sensor_mode: ["Anturitila", "Valitse termostaatin käyttämä anturi ja lattian lämpötilaraja."],
+    sensor_mode_min_deg: ["Lattian alaraja", "Lattian vähimmäislämpötila huoneanturi + lattian alaraja -tilassa."],
+    sensor_mode_max_deg: ["Lattian yläraja", "Lattian enimmäislämpötila huoneanturi + lattian yläraja -tilassa."],
+    sensorModes: ["Huoneanturi", "Lattia-anturi", "Huoneanturi + lattian alaraja", "Huoneanturi + lattian yläraja"],
     fireplace_hours: ["Takkatoiminnon kesto (h)", "Pitää lattian lämpimänä valitun ajan. Arvo 0 kytkee toiminnon pois."],
     fireplace_level: ["Takkatoiminnon lämmitystaso (%)", "Lämmitystaso takkatoiminnon aikana."],
     bypass_mode: ["Ohitus", "Voi avata tämän piirin virtauksen ylläpitämiseksi muiden piirien sulkeutuessa."],
@@ -83,6 +91,10 @@ const labels = {
     keylock_enable: ["Knapplås", "Låser knapparna på termostaten."],
     restrict_deg_min: ["Lägsta börtemperatur", "Lägsta tillåtna börvärde för rummet."],
     restrict_deg_max: ["Högsta börtemperatur", "Högsta tillåtna börvärde för rummet."],
+    sensor_mode: ["Sensorkälläge", "Välj vilken sensor och golvtemperaturgräns termostaten använder."],
+    sensor_mode_min_deg: ["Lägsta golvtemperatur", "Lägsta golvtemperatur i läget rumsgivare + lägsta golvtemperatur."],
+    sensor_mode_max_deg: ["Högsta golvtemperatur", "Högsta golvtemperatur i läget rumsgivare + högsta golvtemperatur."],
+    sensorModes: ["Rumsgivare", "Golvgivare", "Rumsgivare + lägsta golvtemperatur", "Rumsgivare + högsta golvtemperatur"],
     fireplace_hours: ["Eldstadsfunktionens varaktighet (h)", "Håller golvet varmt en viss tid. Ange 0 för att stänga av."],
     fireplace_level: ["Värmenivå för eldstadsfunktionen (%)", "Värmenivå medan eldstadsfunktionen är aktiv."],
     bypass_mode: ["Bypass", "Kan öppna slingan för att upprätthålla flödet när andra slingor är stängda."],
@@ -112,6 +124,10 @@ const labels = {
     keylock_enable: ["Tastelås", "Låser knappene på termostaten."],
     restrict_deg_min: ["Laveste ønskede temperatur", "Nedre grense for ønsket romtemperatur."],
     restrict_deg_max: ["Høyeste ønskede temperatur", "Øvre grense for ønsket romtemperatur."],
+    sensor_mode: ["Sensormodus", "Velg hvilken sensor og gulvtemperaturgrense termostaten bruker."],
+    sensor_mode_min_deg: ["Laveste gulvtemperatur", "Laveste gulvtemperatur i modusen romsensor + gulvminimum."],
+    sensor_mode_max_deg: ["Høyeste gulvtemperatur", "Høyeste gulvtemperatur i modusen romsensor + gulvmaksimum."],
+    sensorModes: ["Romsensor", "Gulvsensor", "Romsensor + gulvminimum", "Romsensor + gulvmaksimum"],
     fireplace_hours: ["Peisfunksjonens varighet (t)", "Holder gulvet varmt en viss tid. Skriv inn 0 for å slå av."],
     fireplace_level: ["Varmenivå for peisfunksjonen (%)", "Varmenivå mens peisfunksjonen er aktiv."],
     bypass_mode: ["Bypass", "Kan åpne sløyfen for å opprettholde sirkulasjonen når andre sløyfer er stengt."],
@@ -125,6 +141,8 @@ const settings = [
   ["setback_deg", "temperature"], ["backlight_enable", "toggle"],
   ["keylock_enable", "toggle"], ["restrict_deg_min", "temperature"],
   ["restrict_deg_max", "temperature"], ["fireplace_hours", "hours"],
+  ["sensor_mode", "sensor_mode"], ["sensor_mode_min_deg", "floor_temperature"],
+  ["sensor_mode_max_deg", "floor_temperature"],
   ["fireplace_level", "power"], ["bypass_mode", "bypass"],
 ];
 
@@ -299,9 +317,12 @@ class LKFloorHeating extends HTMLElement {
     if (kind === "toggle" || kind === "bypass") {
       const options = kind === "toggle" ? [this.t.off, this.t.on] : this.t.bypassOptions;
       control = '<select name="value" aria-label="' + escapeHTML(label) + '">' + this.choices(options, raw) + "</select>";
+    } else if (kind === "sensor_mode") {
+      control = '<select name="value" aria-label="' + escapeHTML(label) + '">' + this.choices(this.t.sensorModes, raw) + "</select>";
     } else {
       const [minimum, maximum, step, divisor] = {
-        temperature: [7, 40, 0.5, 100], hours: [0, 99, 1, 1], power: [5, 100, 1, 100],
+        temperature: [7, 40, 0.5, 100], floor_temperature: [0, 40, 0.5, 100],
+        hours: [0, 99, 1, 1], power: [5, 100, 1, 100],
       }[kind];
       control = '<input name="value" type="number" required aria-label="' + escapeHTML(label)
         + '" min="' + minimum + '" max="' + maximum + '" step="' + step

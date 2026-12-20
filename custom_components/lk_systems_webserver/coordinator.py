@@ -15,11 +15,12 @@ TEMPERATURES = {
 }
 CHOICES = {
     "backlight_enable": (0, 1), "adaptive_enable": (0, 1), "keylock_enable": (0, 1),
-    "bypass_mode": (0, 1, 2), "sensor_mode": (0, 2, 3),
+    "bypass_mode": (0, 1, 2), "sensor_mode": (0, 1, 2, 3),
 }
 DETAIL_FIELDS = TEMPERATURES | CHOICES.keys() | {
     "week_program", "week_program_enable", "week_program_mode", "operation_mode",
     "fireplace_hours", "fireplace_level", "battery", "link_quality", "zone_alarms",
+    "get_floor_deg",
 }
 SYSTEM_FIELDS = {"date", "override", "override_web", "holiday_counter", "pump_state", "boiler_state", "bypass_state"}
 SYSTEM_MODES = {"0": "normal", "1": "holiday", "2": "setback"}
@@ -40,6 +41,7 @@ class LKCoordinator(DataUpdateCoordinator):
         self.last_success = None
         self.failures = 0
         self.detail_due = 0
+        self.floor_due = 0
 
     def snapshot(self):
         return {
@@ -67,18 +69,38 @@ class LKCoordinator(DataUpdateCoordinator):
             except LKError:
                 self.system = {}
             if time.monotonic() >= self.detail_due:
-                self.detail_due = time.monotonic() + 3600
+                now = time.monotonic()
+                self.detail_due = now + 3600
+                self.floor_due = now + 60
                 for tid in self.rooms:
                     try:
                         await self.read_details(tid)
                     except LKError:
                         self.details.pop(tid, None)
+            elif time.monotonic() >= self.floor_due:
+                self.floor_due = time.monotonic() + 60
+                for tid in self.rooms:
+                    try:
+                        await self.read_floor_temperature(tid)
+                    except LKError:
+                        self.details.setdefault(tid, {}).pop("get_floor_deg", None)
             return self.snapshot()
 
     async def read_details(self, tid):
         details = await self.api.thermostat(tid)
         self.details[tid] = {k: v for k, v in details.items() if k in DETAIL_FIELDS}
         return details
+
+    async def read_floor_temperature(self, tid):
+        """Refresh floor reading and sensor mode between hourly detail reads."""
+        details = await self.api.thermostat(tid)
+        room_details = self.details.setdefault(tid, {})
+        for key in ("get_floor_deg", "sensor_mode"):
+            if key in details:
+                room_details[key] = details[key]
+            else:
+                room_details.pop(key, None)
+        return room_details.get("get_floor_deg")
 
     async def confirm(self, reader, expected):
         for delay in (0, 0.5, 1, 2):
@@ -152,11 +174,15 @@ class LKCoordinator(DataUpdateCoordinator):
         elif action == "setting":
             key, value = args["key"], args["value"]
             if key in TEMPERATURES:
-                value = temperature(value)
+                value = temperature(value, 0 if key in {"sensor_mode_min_deg", "sensor_mode_max_deg"} else 7)
                 if key == "restrict_deg_min" and value >= int(details["restrict_deg_max"]):
                     raise ValueError("Minimum must be below maximum.")
                 if key == "restrict_deg_max" and value <= int(details["restrict_deg_min"]):
                     raise ValueError("Maximum must be above minimum.")
+                if key == "sensor_mode_min_deg" and value >= int(details["sensor_mode_max_deg"]):
+                    raise ValueError("Floor minimum must be below floor maximum.")
+                if key == "sensor_mode_max_deg" and value <= int(details["sensor_mode_min_deg"]):
+                    raise ValueError("Floor maximum must be above floor minimum.")
             elif key in CHOICES:
                 if type(value) is not int or value not in CHOICES[key]:
                     raise ValueError("Invalid setting value.")
